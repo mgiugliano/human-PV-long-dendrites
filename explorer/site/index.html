@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PV Dendrite Explorer</title>
+<meta name="description" content="Interactive 3D explorer of precomputed NEURON simulations of a human L2/3 PV+ interneuron model with a short or long dendrite and dendritic low-voltage-activated Ca2+ channels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="11" cy="16" r="5" fill="currentColor"/><path d="M15 15 C 20 13, 24 11, 30 6" stroke="var(--grown)" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M7 13 L2 6 M7 19 L2 26 M12 21 L13 30" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+    <div>
+      <h1>PV Dendrite Explorer</h1>
+      <p class="sub">Human L2/3 PV+ interneuron model · short vs long dendrite · dendritic Ca<sub>LVA</sub></p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="morph" class="active">Morphology</button>
+    <button role="tab" data-tab="exp">Experiments</button>
+    <button role="tab" data-tab="ephys">Virtual electrophysiology</button>
+    <button role="tab" data-tab="vsd">Voltage imaging</button>
+  </nav>
+</header>
+
+<div class="notice">
+  <strong>Precomputed results, not a simulator.</strong> Everything shown here replays NEURON simulations computed in
+  advance with the study's code. To run simulations yourself, use the
+  <a href="https://github.com/mgiugliano/human-PV-long-dendrites">code repository</a> or its
+  <a href="https://colab.research.google.com/github/mgiugliano/human-PV-long-dendrites/blob/main/notebooks/paper_figures_colab.ipynb">Google Colab notebook</a>.
+</div>
+
+<main class="layout">
+  <aside class="panel" aria-label="Conditions">
+    <section>
+      <h2>Dendrite</h2>
+      <div class="seg" id="morph">
+        <button data-v="short">Short</button><button data-v="long" class="on">Long</button>
+      </div>
+      <p class="hint" id="morphHint"></p>
+    </section>
+    <section>
+      <h2>Dendritic Ca<sub>LVA</sub></h2>
+      <div class="seg" id="profile">
+        <button data-v="none">Off</button><button data-v="uniform" class="on">Uniform</button><button data-v="increasing">Increasing</button>
+      </div>
+      <label class="row">Density
+        <div class="seg small" id="g"><button data-v="1">1</button><button data-v="2.5" class="on">2.5</button></div>
+        <span class="unit">mS/cm²</span>
+      </label>
+      <label class="row">Activation
+        <div class="seg small" id="shift"><button data-v="0">original</button><button data-v="-15" class="on">−15 mV</button></div>
+      </label>
+    </section>
+    <section>
+      <h2>Synapse</h2>
+      <div class="slider">
+        <input type="range" id="site" min="0" max="39" step="1" value="29" aria-label="Synapse position">
+        <output id="siteOut">300 µm</output>
+      </div>
+      <p class="hint">One excitatory synapse (5 nS) on the target dendrite, activated once.</p>
+    </section>
+    <section class="readout" id="readout"></section>
+  </aside>
+
+  <section class="stage">
+    <div class="view" data-view="morph">
+      <div class="canvas3d" id="c3d-morph"></div>
+      <div class="legend" id="legend-morph"></div>
+    </div>
+
+    <div class="view" data-view="exp" hidden>
+      <div class="grid2">
+        <figure><figcaption>Somatic EPSP against synapse position</figcaption><canvas id="p-soma"></canvas></figure>
+        <figure><figcaption>Local EPSP at the synapse</figcaption><canvas id="p-syn"></canvas></figure>
+        <figure><figcaption>Ca<sub>LVA</sub> boost at the synapse and at the tip</figcaption><canvas id="p-boost"></canvas></figure>
+        <figure><figcaption>Traces for the selected synapse</figcaption><canvas id="p-tr"></canvas></figure>
+      </div>
+      <p class="hint center">Grey: the passive dendrite. Colour: the selected Ca<sub>LVA</sub> condition. Dashed: the short dendrite. Click a curve to move the synapse.</p>
+    </div>
+
+    <div class="view" data-view="ephys" hidden>
+      <div class="split">
+        <div class="canvas3d" id="c3d-ephys"></div>
+        <div class="side">
+          <canvas id="p-ephys"></canvas>
+          <div class="electrodes" id="electrodes"></div>
+          <p class="hint">Click anywhere on the cell to place a recording electrode (up to four). Soma and synapse are always recorded.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" data-view="vsd" hidden>
+      <div class="canvas3d" id="c3d-vsd"></div>
+      <div class="player">
+        <button id="play" class="playbtn" aria-label="Play">▶</button>
+        <input type="range" id="frame" min="0" max="210" value="0" aria-label="Time">
+        <output id="timeOut">−5.0 ms</output>
+        <label class="row compact">Speed <select id="speed"><option value="0.25">¼×</option><option value="0.5" selected>½×</option><option value="1">1×</option></select></label>
+        <label class="row compact">Range <select id="range"><option value="5">0–5 mV</option><option value="20" selected>0–20 mV</option><option value="80">0–80 mV</option></select></label>
+      </div>
+      <div class="vsdfoot">
+        <div class="colorbar" id="colorbar"></div>
+        <canvas id="p-vsd"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Model: human L2/3 PV+ interneuron of Yao et al. (2022, <em>Cell Reports</em>), with one basal dendrite grown from 100.8 to 400 µm.
+  Single synaptic input (Exp2Syn, τ<sub>1</sub> 0.3 ms, τ<sub>2</sub> 3 ms, 5 nS) at 34 °C. Membrane potential stored every 0.5 ms in every compartment.
+  Work in progress, for a forthcoming publication.
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

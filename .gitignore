@@ -1,0 +1,16 @@
+arm64/
+x86_64/
+aarch64/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+results_recomputed/
+figures_recomputed/
+.DS_Store
+results_quick/
+results_full/
+figures_quick/
+figures_full/
+explorer/site/data/
+nrnivmodl.log
