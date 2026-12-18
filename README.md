@@ -1,6 +1,7 @@
 # Long dendrites and dendritic Ca<sub>LVA</sub> channels in a human L2/3 PV+ interneuron model
 
 *Work in progress.* Code and simulations for a forthcoming publication.
+[![DOI](https://zenodo.org/badge/github/1478599111.svg)](https://doi.org/10.5281/zenodo.25400458)
 
 ## Aim: open science and reproducibility
 
